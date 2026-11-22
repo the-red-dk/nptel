@@ -74,23 +74,35 @@ async function main() {
   if (Array.isArray(payload.data)) roots.push(unflatten(payload.data));
 
   const sourceCourses = new Map();
+  const objects = [];
   for (const root of roots) {
-    collectObjects(root, (value) => {
-      const id = Number(value.id);
-      if (!Number.isSafeInteger(id) || id <= 0 || typeof value.title !== "string") return;
-      if (typeof value.instituteName !== "string" && typeof value.professor !== "string") return;
-      const name = normalizeName(value.title);
-      const slug = slugify(name);
-      if (!name || !slug || sourceCourses.has(slug)) return;
-      sourceCourses.set(slug, {
-        slug,
-        name,
-        discipline: typeof value.disciplineName === "string"
-          ? value.disciplineName
-          : typeof value.discipline === "string" ? value.discipline : "NPTEL",
-        institute: typeof value.instituteName === "string" ? value.instituteName : null,
-        status: "APPROVED",
-      });
+    collectObjects(root, (value) => objects.push(value));
+  }
+  const disciplines = new Map();
+  for (const value of objects) {
+    const id = Number(value.id);
+    const name = value.name ?? value.disciplineName ?? value.title;
+    if (Number.isSafeInteger(id) && id > 0 && typeof name === "string" && name.trim() && !("title" in value && "instituteName" in value)) {
+      disciplines.set(id, name.trim());
+    }
+  }
+
+  for (const value of objects) {
+    const id = Number(value.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || typeof value.title !== "string") continue;
+    if (typeof value.instituteName !== "string" && typeof value.professor !== "string") continue;
+    const name = normalizeName(value.title);
+    const slug = slugify(name) || `nptel-${id}`;
+    if (!name || sourceCourses.has(slug)) continue;
+    sourceCourses.set(slug, {
+      slug,
+      name,
+      discipline: typeof value.disciplineName === "string"
+        ? value.disciplineName
+        : typeof value.discipline === "string" ? value.discipline
+          : disciplines.get(Number(value.disciplineId)) ?? "NPTEL",
+      institute: typeof value.instituteName === "string" ? value.instituteName : null,
+      status: "APPROVED",
     });
   }
 
@@ -103,17 +115,24 @@ async function main() {
   }
 
   let inserted = 0;
-  for (let offset = 0; offset < courses.length; offset += 500) {
-    const result = await prisma.course.createMany({
-      data: courses.slice(offset, offset + 500),
-      skipDuplicates: true,
-    });
-    inserted += result.count;
+  let refreshed = 0;
+  for (let offset = 0; offset < courses.length; offset += 100) {
+    const batch = courses.slice(offset, offset + 100);
+    const existing = await prisma.course.findMany({ where: { slug: { in: batch.map((course) => course.slug) } }, select: { slug: true } });
+    const existingSlugs = new Set(existing.map((course) => course.slug));
+    const statements = batch.map((course) => prisma.course.upsert({
+      where: { slug: course.slug },
+      create: course,
+      update: { name: course.name, discipline: course.discipline, institute: course.institute, status: "APPROVED" },
+    }));
+    await prisma.$transaction(statements);
+    refreshed += existing.length;
+    inserted += batch.length - existingSlugs.size;
   }
 
   console.log(`NPTEL catalog entries: ${courses.length}`);
   console.log(`New approved courses added: ${inserted}`);
-  console.log(`Existing courses left unchanged: ${courses.length - inserted}`);
+  console.log(`Existing NPTEL course records refreshed: ${refreshed}`);
 }
 
 main().catch((error) => {

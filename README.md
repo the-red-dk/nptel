@@ -26,15 +26,15 @@ Use a shared PostgreSQL service (such as Supabase or a managed PostgreSQL provid
 - `ADMIN_PASSWORD`: a unique random secret of at least 32 bytes.
 - `RATE_LIMIT_SECRET`: a different unique random secret of at least 32 bytes. This HMAC-protects distributed rate-limit keys.
 
-Submissions are saved immediately without email verification and rate-limited by IP and email. Email addresses are kept private, used for attempt grouping, and are not verified. Configure HTTPS at the platform or ingress. Production responses include CSP, frame protections, HSTS, and related security headers.
+Submissions are saved immediately without email verification and rate-limited by IP and email. Email addresses are kept private, used for attempt grouping, and are not verified. A repeat submission is recorded as another attempt; analytics use each email's best score. Configure HTTPS at the platform or ingress. Production responses include CSP, frame protections, HSTS, and related security headers.
 
 ## Database migrations and catalog
 
-`prisma/schema.prisma` defines courses, submissions, course requests, and shared rate-limit buckets. Local development can use `npm run db:push`; deployments use committed migrations via `npm run db:migrate:deploy`. `data/nptel_courses.csv` provides a small local starter list. The GitHub Actions database initializer syncs the current official NPTEL course index into the production database using the configured `DATABASE_URL` secret.
+`prisma/schema.prisma` defines courses, submissions, course requests, and shared rate-limit buckets. Local development can use `npm run db:push`; deployments use committed migrations via `npm run db:migrate:deploy`. `data/nptel_courses.csv` provides a small local starter list. The initializer imports the current official NPTEL course index. A separate weekly GitHub Actions workflow refreshes that catalog using the configured `DATABASE_URL` secret. The importer checks that it received a full catalog snapshot and the known Industry 4.0 course before writing; reruns refresh catalog metadata without changing submissions.
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/ci.yml` checks types, tests, and builds the app on pull requests and pushes to `master`. The manually triggered database initializer is in `.github/workflows/initialize-database.yml`; it applies migrations, seeds sample data, and imports the current official NPTEL course index. It requires a `DATABASE_URL` repository secret.
+The workflow in `.github/workflows/ci.yml` checks types, tests, and builds the app on pull requests and pushes to `master`. The manually triggered database initializer is in `.github/workflows/initialize-database.yml`; it applies migrations, seeds sample data, and imports the current official NPTEL course index. The recurring and manually triggered catalog sync is in `.github/workflows/sync-nptel-catalog.yml`. Both database workflows require a `DATABASE_URL` repository secret.
 
 For a shared public site, use Vercel with a managed PostgreSQL database such as Supabase. Run `npm run db:migrate:deploy` against the database, set the production environment variables above, and connect the GitHub repository to Vercel.
 

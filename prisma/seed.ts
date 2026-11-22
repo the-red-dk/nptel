@@ -1,14 +1,14 @@
 import { PrismaClient } from "@prisma/client";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseCourseCsv } from "../lib/course-csv";
+import { courseSlug } from "../lib/course-slug";
 const prisma = new PrismaClient();
-const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 async function main() {
-  const rows = (await readFile(join(process.cwd(), "data/nptel_courses.csv"), "utf8")).trim().split(/\r?\n/).slice(1);
-  for (const row of rows) {
-    const [id, name, discipline, institute] = row.split(",");
-    if (!name) continue;
-    await prisma.course.upsert({ where: { slug: slugify(name) }, update: { name, discipline, institute }, create: { slug: slugify(name), name, discipline, institute } });
+  const rows = parseCourseCsv(await readFile(join(process.cwd(), "data/nptel_courses.csv"), "utf8"));
+  for (const course of rows) {
+    const slug = courseSlug(course.name);
+    await prisma.course.upsert({ where: { slug }, update: { ...course, institute: course.institute ?? null, status: "APPROVED" }, create: { ...course, slug, institute: course.institute ?? null, status: "APPROVED" } });
   }
 }
-main().finally(() => prisma.$disconnect());
+main().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());

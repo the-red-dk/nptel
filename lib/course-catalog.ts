@@ -31,15 +31,17 @@ export function invalidateApprovedCourseCatalog() {
 }
 
 export function searchCourses(courses: CatalogCourse[], query: string) {
-  const q = query.trim().toLocaleLowerCase();
+  const q = query.trim().toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
   if (!q) return courses.slice(0, 12);
   const words = q.split(/\s+/).filter(Boolean);
   return courses.map((course) => {
-    const name = course.name.toLocaleLowerCase();
-    const discipline = course.discipline.toLocaleLowerCase();
-    const nameMatches = words.filter((word) => name.includes(word)).length;
+    const name = course.name.toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
+    const discipline = course.discipline.toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
+    const tokens = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const nameMatches = words.filter((word) => name.includes(word) || tokens.some((token) => token.startsWith(word))).length;
     const fieldMatches = words.filter((word) => discipline.includes(word)).length;
-    const score = (name === q ? 100 : 0) + (name.startsWith(q) ? 50 : 0) + nameMatches * 10 + fieldMatches * 2;
+    const orderedPrefix = words.every((word) => tokens.some((token) => token.startsWith(word)));
+    const score = (name === q ? 100 : 0) + (name.startsWith(q) ? 50 : 0) + (orderedPrefix ? 25 : 0) + nameMatches * 10 + fieldMatches * 2;
     return { course, score };
   }).filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || a.course.name.localeCompare(b.course.name))

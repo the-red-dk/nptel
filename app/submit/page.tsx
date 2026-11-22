@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CourseCombobox } from "@/components/course-combobox";
 import { CONFIG } from "@/lib/config";
+import { submissionSchema } from "@/lib/schemas";
+
+type SelectedCourse = { id: string; name: string; slug: string; discipline: string };
 
 const label = "mb-2 block text-sm font-semibold";
 const field = "field";
@@ -13,6 +16,20 @@ export default function SubmitPage() {
   const [courseName, setCourseName] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [initialCourse, setInitialCourse] = useState<SelectedCourse | null>(null);
+
+  useEffect(() => {
+    const course = new URLSearchParams(window.location.search).get("course");
+    if (!course) return;
+    const controller = new AbortController();
+    fetch(`/api/courses?id=${encodeURIComponent(course)}`, { signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() : [])
+      .then((courses: SelectedCourse[]) => {
+        if (courses[0]) setInitialCourse(courses[0]);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,10 +46,15 @@ export default function SubmitPage() {
     body.hasNumericals = body.hasNumericals === "true";
 
     try {
+      const parsed = submissionSchema.safeParse(body);
+      if (!parsed.success) {
+        setNotice(parsed.error.issues[0]?.message || "Please check the highlighted details.");
+        return;
+      }
       const response = await fetch("/api/submissions/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(parsed.data),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -74,7 +96,7 @@ export default function SubmitPage() {
         <form onSubmit={submit} className="space-y-5 rounded-2xl border-2 border-ink bg-white p-6 shadow-card md:p-8">
           <div>
             <label className={label}>Course name <b className="text-red-600">*</b></label>
-            <CourseCombobox value={courseId} onChange={(id, name) => { setCourseId(id); setCourseName(name); }} />
+            <CourseCombobox value={courseId} initialCourse={initialCourse} onChange={(id, name) => { setCourseId(id); setCourseName(name); }} />
             <input type="hidden" value={courseName} />
           </div>
 
