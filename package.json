@@ -9,6 +9,7 @@
     "test": "vitest run",
     "db:push": "prisma db push",
     "db:migrate:deploy": "prisma migrate deploy",
+    "db:sync:nptel": "node scripts/sync-nptel-catalog.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
