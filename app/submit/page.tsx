@@ -16,6 +16,7 @@ export default function SubmitPage() {
   const [courseId, setCourseId] = useState("");
   const [courseName, setCourseName] = useState("");
   const [notice, setNotice] = useState("");
+  const [submittedCourse, setSubmittedCourse] = useState<{ slug: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [initialCourse, setInitialCourse] = useState<SelectedCourse | null>(null);
 
@@ -35,6 +36,7 @@ export default function SubmitPage() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setNotice("");
+    setSubmittedCourse(null);
     setBusy(true);
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -65,9 +67,10 @@ export default function SubmitPage() {
       }
 
       form.reset();
+      setInitialCourse(null);
       setCourseId("");
       setCourseName("");
-      setNotice("Your result was submitted. Thank you for contributing!");
+      setSubmittedCourse(result.course);
     } catch (error) {
       setNotice((error as Error).message);
     } finally {
@@ -180,6 +183,11 @@ export default function SubmitPage() {
         </form>
 
         {notice && <p role="status" className="mt-4 rounded-lg bg-white p-3 text-sm">{notice}</p>}
+        {submittedCourse && <section role="status" className="mt-4 rounded-xl border-2 border-ink bg-lime-100 p-5">
+          <h2 className="font-display text-xl font-bold">Result submitted!</h2>
+          <p className="mt-1 text-sm">Thank you for contributing to {submittedCourse.name}.</p>
+          <Link href={`/course/${encodeURIComponent(submittedCourse.slug)}`} className="primary mt-4 inline-block">View course statistics ↗</Link>
+        </section>}
       </section>
     </main>
   );

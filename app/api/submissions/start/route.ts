@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
   const course = await db.course.findFirst({
     where: { id: input.courseId, status: "APPROVED" },
-    select: { id: true },
+    select: { id: true, slug: true, name: true },
   });
   if (!course) return NextResponse.json({ error: { courseId: ["Choose an approved course"] } }, { status: 400 });
 
@@ -49,5 +49,5 @@ export async function POST(req: NextRequest) {
     });
   });
 
-  return NextResponse.json({ saved: true, id: submission.id }, { status: 201 });
+  return NextResponse.json({ saved: true, id: submission.id, course: { slug: course.slug, name: course.name } }, { status: 201 });
 }
