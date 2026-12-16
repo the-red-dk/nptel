@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { bestAttempts } from "@/lib/analytics";
 import { CONFIG } from "@/lib/config";
-import { BrandSearch } from "@/components/site-search";
+import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
   const shown = sort === "pass" ? highPass : ranked;
 
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 md:px-10">
-    <header className="flex flex-wrap items-center justify-between gap-3"><BrandSearch /><Link href="/submit" className="primary px-4 py-2">Add result +</Link></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><BrandLogo /><div className="flex items-center gap-3"><Link href="/submit" className="primary px-4 py-2">Add result +</Link><SiteSearchButton /></div></header>
     <h1 className="mt-10 font-display text-4xl font-bold">Explore courses</h1>
     <p className="mt-2 text-neutral-600">Browse the NPTEL catalog and compare student-reported results.</p>
     <form className="my-6 grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">

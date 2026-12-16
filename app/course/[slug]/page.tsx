@@ -10,7 +10,7 @@ import { Chart } from "@/components/analytics-charts";
 import { NptelCoursePreview } from "@/components/nptel-course-preview";
 import { CourseResultSupport } from "@/components/course-result-support";
 import { NptelCourseResources } from "@/components/nptel-course-resources";
-import { BrandSearch } from "@/components/site-search";
+import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const basePath = `/course/${course.slug}`;
 
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 md:px-10">
-    <header className="flex justify-between"><BrandSearch /></header>
+    <header className="flex items-center justify-between gap-3"><BrandLogo /><SiteSearchButton /></header>
     <section className="py-10"><p className="font-mono text-xs uppercase tracking-widest">{course.discipline}{course.institute ? ` · ${course.institute}` : ""}</p><h1 className="mt-3 font-display text-4xl font-bold md:text-6xl">{course.name}</h1>
       {course.instructor && <p className="mt-3 text-lg text-neutral-700">Instructor · {course.instructor}</p>}
     </section>

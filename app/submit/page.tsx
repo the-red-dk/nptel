@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CourseCombobox } from "@/components/course-combobox";
-import { BrandSearch } from "@/components/site-search";
+import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 import { CONFIG } from "@/lib/config";
 import { submissionSchema } from "@/lib/schemas";
 
@@ -79,8 +79,8 @@ export default function SubmitPage() {
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 md:px-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <BrandSearch beta />
-        <Link href="/" className="text-sm">← Home</Link>
+        <BrandLogo beta />
+        <div className="flex items-center gap-3"><Link href="/" className="text-sm">← Home</Link><SiteSearchButton /></div>
       </header>
 
       <section className="mx-auto max-w-2xl py-12">

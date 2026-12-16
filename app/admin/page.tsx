@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useState } from "react";
 import Link from "next/link";
 import { parseCourseCsv } from "@/lib/course-csv";
-import { BrandSearch } from "@/components/site-search";
+import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 
 type AdminData = {
   courses: { id: string; name: string; discipline: string; status: string }[];
@@ -102,7 +102,7 @@ export default function Admin() {
   }
 
   return <main className="mx-auto min-h-screen max-w-5xl px-5 py-8">
-    <header><BrandSearch /></header>
+    <header className="flex items-center justify-between gap-3"><BrandLogo /><SiteSearchButton /></header>
     <h1 className="mt-10 font-display text-4xl font-bold">Admin</h1>
     {!authed ? <form onSubmit={login} className="mt-6 max-w-sm rounded-xl border-2 border-ink bg-white p-5">
       <label className="mb-2 block" htmlFor="admin-password">Admin password</label>

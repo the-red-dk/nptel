@@ -84,9 +84,6 @@ export function SiteSearchButton() {
   </button>;
 }
 
-export function BrandSearch({ beta = false }: { beta?: boolean }) {
-  return <div className="flex min-w-0 items-center gap-3">
-    <Link href="/" className="shrink-0 font-display text-xl font-bold">NPTEL<span className="text-lime-700">Board</span>{beta && <span className="ml-2 rounded bg-ink px-2 py-1 font-mono text-[10px] text-white">BETA</span>}</Link>
-    <SiteSearchButton />
-  </div>;
+export function BrandLogo({ beta = false }: { beta?: boolean }) {
+  return <Link href="/" className="shrink-0 font-display text-xl font-bold">NPTEL<span className="text-lime-700">Board</span>{beta && <span className="ml-2 rounded bg-ink px-2 py-1 font-mono text-[10px] text-white">BETA</span>}</Link>;
 }
