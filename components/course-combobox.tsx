@@ -7,10 +7,12 @@ type Course = { id: string; name: string; discipline: string; slug: string; inst
 export function CourseCombobox({
   value,
   onChange,
+  onQueryChange,
   initialCourse = null,
 }: {
   value: string;
   onChange: (id: string, name: string, slug: string) => void;
+  onQueryChange?: (query: string) => void;
   initialCourse?: Course | null;
 }) {
   const id = useId();
@@ -125,6 +127,7 @@ export function CourseCombobox({
           setSelected(null);
           onChange("", "", "");
           setQuery(event.target.value);
+          onQueryChange?.(event.target.value);
           setRequestMessage("");
           setOpen(true);
         }}
