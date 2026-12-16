@@ -1,5 +1,7 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { OfficialResults, ScoreBars } from "@/components/official-results";
+import { bandCounts } from "@/lib/nptel-results";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { bestAttempts, aggregate, percentileRank } from "@/lib/analytics";
@@ -39,7 +41,6 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     <header className="flex justify-between"><Link href="/" className="font-display text-xl font-bold">NPTEL<span className="text-lime-700">Board</span></Link></header>
     <section className="py-10"><p className="font-mono text-xs uppercase tracking-widest">{course.discipline}{course.institute ? ` · ${course.institute}` : ""}</p><h1 className="mt-3 font-display text-4xl font-bold md:text-6xl">{course.name}</h1>
       {course.instructor && <p className="mt-3 text-lg text-neutral-700">Instructor · {course.instructor}</p>}
-      {a.total < CONFIG.lowSampleThreshold && <p className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Low sample size: these filters show {a.total} {a.total === 1 ? "unique report" : "unique reports"} so far.</p>}
     </section>
 
     <div className="mb-6 grid max-w-3xl gap-4 sm:grid-cols-2">
@@ -47,6 +48,11 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       <CourseResultSupport courseId={course.id} />
     </div>
 
+    <Suspense fallback={<p className="mb-6" role="status">Loading official NPTEL results…</p>}>
+      <OfficialResults id={course.nptelId} />
+    </Suspense>
+    <h2 className="mb-4 font-display text-2xl font-bold">NPTELBoard community reports</h2>
+    {a.total < CONFIG.lowSampleThreshold && <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Low sample size: these filters show {a.total} {a.total === 1 ? "unique report" : "unique reports"} so far.</p>}
     <form className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-3">
       <label><span className="mb-1 block text-xs font-semibold">Year</span><select name="year" defaultValue={year ?? ""} className="field py-2"><option value="">All years</option>{years.map((item) => <option key={item}>{item}</option>)}</select></label>
       <label><span className="mb-1 block text-xs font-semibold">Session</span><select name="session" defaultValue={session ?? ""} className="field py-2"><option value="">All sessions</option><option value="JAN_APR">Jan–Apr</option><option value="JUL_OCT">Jul–Oct</option></select></label>
@@ -58,7 +64,10 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     <div className="mt-4 rounded-xl border-2 border-ink bg-lime-100 p-4"><b>{a.numericals.toFixed(0)}%</b> of students said this course had numericals / calculations <span className="text-sm">({a.total} responses)</span><div className="mt-3 h-2 overflow-hidden rounded-full bg-white"><div className="h-full bg-ink" style={{ width: `${a.numericals}%` }} /></div></div>
 
     <div className="mt-6 grid gap-5 md:grid-cols-2">
-      <AnalyticsCard title="Score distribution" count={a.total}><Chart data={a.hist} xKey="bin" /></AnalyticsCard>
+      <AnalyticsCard title="Score distribution" count={a.total}><Chart data={a.hist} xKey="bin" />
+        <p className="mt-4 text-sm text-neutral-600">Share of all {a.total} filtered community reports</p>
+        <ScoreBars counts={bandCounts(rows.map(row => row.overallPercent))} total={a.total} />
+      </AnalyticsCard>
       <AnalyticsCard title="Certificate tiers" count={a.total}><Chart data={tierData} xKey="tier" /></AnalyticsCard>
       <AnalyticsCard title="Semester breakdown" count={a.semesters.reduce((sum, item) => sum + item.count, 0)}><Chart data={a.semesters} xKey="semester" yKey="average" /></AnalyticsCard>
       <AnalyticsCard title="Session comparison" count={a.sessions.reduce((sum, item) => sum + item.count, 0)}><div><p className="text-xs text-neutral-500">Average overall score</p><Chart data={a.sessions} xKey="session" yKey="average" /><p className="mt-2 text-sm">{a.sessions.map((item) => <span key={item.session} className="mr-4">{item.session}: {item.passRate.toFixed(1)}% pass</span>)}</p></div></AnalyticsCard>
