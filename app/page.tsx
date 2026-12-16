@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CONFIG } from "@/lib/config";
 import { bestAttempts } from "@/lib/analytics";
 import { HomeCourseSearch } from "@/components/home-course-search";
+import { BrandSearch } from "@/components/site-search";
 import { primeApprovedCourseCatalog } from "@/lib/course-catalog";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ export default async function Home() {
   const pass = reports.length ? Math.round(reports.filter((report) => report.passed).length / reports.length * 100) : 0;
 
   return <main className="mx-auto max-w-7xl px-5 md:px-10">
-    <header className="flex h-16 items-center justify-between border-b border-neutral-200"><Link href="/" className="font-display text-lg font-bold">NPTEL<span className="text-lime-700">Board</span><span className="ml-2 rounded bg-ink px-2 py-1 font-mono text-[10px] text-white">BETA</span></Link><nav className="flex items-center gap-5 text-sm"><Link href="/explore" className="hidden sm:block">Explore</Link><Link href="/submit" className="primary px-4 py-2">Add result +</Link><Link href="/admin" aria-label="Admin" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">≡</Link></nav></header>
+    <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-neutral-200"><BrandSearch beta /><nav className="flex items-center gap-3 text-sm"><Link href="/explore" className="hidden sm:block">Explore</Link><Link href="/submit" className="primary px-4 py-2">Add result +</Link><Link href="/admin" aria-label="Admin" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">≡</Link></nav></header>
     {databaseState !== "ready" && <p role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm">{databaseState === "missing" ? <>Database is not configured yet. The preview is available; set <code>DATABASE_URL</code> and initialize the database to enable live data.</> : <>The database could not be reached. Check the hosting <code>DATABASE_URL</code> setting and database status.</>}</p>}
 
     <section className="relative grid min-h-[540px] items-center gap-8 overflow-hidden py-12 lg:grid-cols-[1.1fr_.9fr]">

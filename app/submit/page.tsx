@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CourseCombobox } from "@/components/course-combobox";
+import { BrandSearch } from "@/components/site-search";
 import { CONFIG } from "@/lib/config";
 import { submissionSchema } from "@/lib/schemas";
 
@@ -77,11 +78,8 @@ export default function SubmitPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 md:px-10">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="font-display text-xl font-bold">
-          NPTEL<span className="text-lime-700">Board</span>
-          <span className="ml-2 rounded bg-ink px-2 py-1 font-mono text-[10px] text-white">BETA</span>
-        </Link>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <BrandSearch beta />
         <Link href="/" className="text-sm">← Home</Link>
       </header>
 
