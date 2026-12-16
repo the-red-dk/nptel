@@ -15,6 +15,33 @@ export function courseSlug(name) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+function readCatalogLabels(html) {
+  const labels = { discipline: new Map(), institute: new Map() };
+  // The current site serializes the catalog filters in an Astro island's props.
+  for (const island of html.matchAll(/<astro-island\b[^>]*>/gi)) {
+    const props = island[0].match(/\bprops="([^"]*)"/i)?.[1];
+    if (!props || !props.includes("&quot;disciplines&quot;") || !props.includes("&quot;institutes&quot;")) continue;
+    let parsed;
+    try { parsed = JSON.parse(decodeHtml(props)); } catch { continue; }
+    for (const [kind, key] of [["discipline", "disciplines"], ["institute", "institutes"]]) {
+      const entries = parsed[key]?.[1];
+      if (!Array.isArray(entries)) continue;
+      for (const entry of entries) {
+        const id = entry?.[1]?.id?.[1];
+        const name = entry?.[1]?.name?.[1];
+        if (Number.isInteger(id) && typeof name === "string" && name.trim()) labels[kind].set(id, name.trim());
+      }
+    }
+  }
+  // Also support the older catalog page's filter links.
+  const filters = /<a\b[^>]*href=["']\/courses\?(discipline|institute)=(\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  for (const match of html.matchAll(filters)) {
+    const label = match[3].match(/<span(?:\s+class=["']n["'])?>([^<]+)<\/span>/i)?.[1];
+    if (label) labels[match[1].toLowerCase()].set(Number(match[2]), decodeHtml(label).trim());
+  }
+  return labels;
+}
+
 export function parseNptelCatalog(html) {
   const data = html.match(/<script\b[^>]*\bid=["']catalogue-data["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
   if (!data) throw new Error("NPTEL catalog data was not found.");
@@ -22,12 +49,7 @@ export function parseNptelCatalog(html) {
   if (!Array.isArray(rows)) throw new Error("Unexpected NPTEL catalog format.");
 
   // NPTEL uses separate ID spaces for disciplines and institutes.
-  const labels = { discipline: new Map(), institute: new Map() };
-  const filters = /<a\b[^>]*href=["']\/courses\?(discipline|institute)=(\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-  for (const match of html.matchAll(filters)) {
-    const label = match[3].match(/<span(?:\s+class=["']n["'])?>([^<]+)<\/span>/i)?.[1];
-    if (label) labels[match[1].toLowerCase()].set(Number(match[2]), decodeHtml(label).trim());
-  }
+  const labels = readCatalogLabels(html);
 
   const courses = new Map();
   for (const row of rows) {
