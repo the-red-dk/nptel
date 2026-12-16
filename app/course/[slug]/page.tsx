@@ -9,6 +9,7 @@ import { CONFIG } from "@/lib/config";
 import { Chart } from "@/components/analytics-charts";
 import { NptelCoursePreview } from "@/components/nptel-course-preview";
 import { CourseResultSupport } from "@/components/course-result-support";
+import { NptelCourseResources } from "@/components/nptel-course-resources";
 
 export const dynamic = "force-dynamic";
 
@@ -43,9 +44,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       {course.instructor && <p className="mt-3 text-lg text-neutral-700">Instructor · {course.instructor}</p>}
     </section>
 
-    <div className="mb-6 grid max-w-3xl gap-4 sm:grid-cols-2">
+    <div className="mb-6 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <NptelCoursePreview id={course.nptelId} name={course.name} />
       <CourseResultSupport courseId={course.id} />
+      <Suspense fallback={<div className="min-h-48 rounded-xl border-2 border-ink bg-white p-5" role="status">Loading NPTEL materials…</div>}>
+        <NptelCourseResources id={course.nptelId} />
+      </Suspense>
     </div>
 
     <Suspense fallback={<p className="mb-6" role="status">Loading official NPTEL results…</p>}>
