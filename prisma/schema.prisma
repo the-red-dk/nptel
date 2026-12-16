@@ -33,6 +33,8 @@ model Course {
   name String
   discipline String
   institute String?
+  instructor String?
+  nptelId String?
   status CourseStatus @default(APPROVED)
   submissions Submission[]
   createdAt DateTime @default(now())

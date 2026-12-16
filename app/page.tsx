@@ -12,6 +12,7 @@ type HomeCourse = {
   name: string;
   slug: string;
   discipline: string;
+  instructor: string | null;
   submissions: { email: string; overallPercent: number; passed: boolean; year: number }[];
 };
 
@@ -21,7 +22,7 @@ export default async function Home() {
   try {
     if (databaseState === "ready") courses = await db.course.findMany({
       where: { status: "APPROVED" },
-      select: { id: true, name: true, slug: true, discipline: true, submissions: { select: { email: true, overallPercent: true, passed: true, year: true } } },
+      select: { id: true, name: true, slug: true, discipline: true, instructor: true, submissions: { select: { email: true, overallPercent: true, passed: true, year: true } } },
       orderBy: { name: "asc" },
     });
   } catch {

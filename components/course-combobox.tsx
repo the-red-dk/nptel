@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 
-type Course = { id: string; name: string; discipline: string; slug: string };
+type Course = { id: string; name: string; discipline: string; slug: string; instructor?: string | null };
 
 export function CourseCombobox({
   value,
@@ -141,7 +141,7 @@ export function CourseCombobox({
           onMouseEnter={() => setActiveIndex(index)}
           onClick={() => select(course)}
           className={`block w-full rounded-lg px-3 py-2 text-left ${activeIndex === index ? "bg-lime-100" : "hover:bg-lime-100"}`}
-        ><span className="block font-semibold">{course.name}</span><span className="text-xs text-neutral-500">{course.discipline}</span></button>)}
+        ><span className="block font-semibold">{course.name}</span><span className="text-xs text-neutral-500">{[course.instructor, course.discipline].filter(Boolean).join(" · ")}</span></button>)}
         {loading && <p role="status" className="px-3 py-2 text-sm text-neutral-500">Searching courses…</p>}
         {!loading && !items.length && <p role="status" className="px-3 py-2 text-sm text-neutral-500">{error || "No matching approved courses found."}</p>}
         {!requesting ? <button type="button" onClick={() => { setRequesting(true); setDiscipline(""); setRequestMessage(""); }} className="mt-1 w-full border-t border-neutral-200 px-3 py-3 text-left text-sm font-semibold">Can&apos;t find your course? Request to add it ↗</button> : <div className="mt-2 space-y-2 border-t border-neutral-200 p-2">

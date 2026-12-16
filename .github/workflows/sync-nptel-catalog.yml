@@ -2,6 +2,12 @@ name: Sync NPTEL course catalog
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - prisma/migrations/**
+      - scripts/nptel-catalog.mjs
+      - scripts/sync-nptel-catalog.mjs
   schedule:
     - cron: "17 2 * * 1"
 
@@ -9,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nptelboard-course-catalog-sync
+  group: nptelboard-production-database
   cancel-in-progress: false
 
 jobs:
@@ -23,6 +29,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - run: npm run db:migrate:deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - run: npm run db:sync:nptel

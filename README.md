@@ -30,7 +30,7 @@ Submissions are saved immediately without email verification and rate-limited by
 
 ## Database migrations and catalog
 
-`prisma/schema.prisma` defines courses, submissions, course requests, and shared rate-limit buckets. Local development can use `npm run db:push`; deployments use committed migrations via `npm run db:migrate:deploy`. `data/nptel_courses.csv` provides a small local starter list. The initializer imports the current official NPTEL course index. A separate weekly GitHub Actions workflow refreshes that catalog using the configured `DATABASE_URL` secret. The importer checks that it received a full catalog snapshot and the known Industry 4.0 course before writing; reruns refresh catalog metadata without changing submissions.
+`prisma/schema.prisma` defines courses, submissions, course requests, and shared rate-limit buckets. Local development can use `npm run db:push`; deployments use committed migrations via `npm run db:migrate:deploy`. `data/nptel_courses.csv` provides a small local starter list. The initializer imports the current official NPTEL course index. A separate GitHub Actions workflow applies migrations and refreshes the catalog on catalog or migration changes and weekly, using the configured `DATABASE_URL` secret. The importer reads NPTEL’s public course page, keeps institute and discipline IDs separate, and imports instructors and official course IDs. It checks the catalog and the known Industry 4.0 course before writing. Reruns refresh metadata without changing submissions.
 
 ## GitHub Actions
 

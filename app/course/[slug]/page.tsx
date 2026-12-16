@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { bestAttempts, aggregate, percentileRank } from "@/lib/analytics";
 import { CONFIG } from "@/lib/config";
 import { Chart } from "@/components/analytics-charts";
+import { NptelCoursePreview } from "@/components/nptel-course-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +37,11 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 md:px-10">
     <header className="flex justify-between"><Link href="/" className="font-display text-xl font-bold">NPTEL<span className="text-lime-700">Board</span></Link><Link href={`/submit?course=${encodeURIComponent(course.id)}`} className="primary px-4 py-2">Add my result +</Link></header>
     <section className="py-10"><p className="font-mono text-xs uppercase tracking-widest">{course.discipline}{course.institute ? ` · ${course.institute}` : ""}</p><h1 className="mt-3 font-display text-4xl font-bold md:text-6xl">{course.name}</h1>
+      {course.instructor && <p className="mt-3 text-lg text-neutral-700">Instructor · {course.instructor}</p>}
       {a.total < CONFIG.lowSampleThreshold && <p className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Low sample size: these filters show {a.total} {a.total === 1 ? "unique report" : "unique reports"} so far.</p>}
     </section>
+
+    <NptelCoursePreview id={course.nptelId} name={course.name} />
 
     <form className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-3">
       <label><span className="mb-1 block text-xs font-semibold">Year</span><select name="year" defaultValue={year ?? ""} className="field py-2"><option value="">All years</option>{years.map((item) => <option key={item}>{item}</option>)}</select></label>

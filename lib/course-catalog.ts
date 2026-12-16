@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 
-type CatalogCourse = { id: string; name: string; slug: string; discipline: string };
+type CatalogCourse = { id: string; name: string; slug: string; discipline: string; instructor?: string | null };
 type CatalogState = { value: CatalogCourse[]; expiresAt: number; pending?: Promise<CatalogCourse[]> };
 const globalCatalog = globalThis as typeof globalThis & { __nptelCourseCatalog?: CatalogState };
 const state = globalCatalog.__nptelCourseCatalog ??= { value: [], expiresAt: 0 };
@@ -10,7 +10,7 @@ export async function approvedCourseCatalog() {
   if (!state.pending) {
     state.pending = db.course.findMany({
       where: { status: "APPROVED" },
-      select: { id: true, name: true, slug: true, discipline: true },
+      select: { id: true, name: true, slug: true, discipline: true, instructor: true },
       orderBy: { name: "asc" },
     }).then((courses) => {
       state.value = courses;
@@ -37,9 +37,10 @@ export function searchCourses(courses: CatalogCourse[], query: string) {
   return courses.map((course) => {
     const name = course.name.toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
     const discipline = course.discipline.toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
+    const instructor = (course.instructor ?? "").toLocaleLowerCase().normalize("NFKD").replace(/\p{Diacritic}/gu, "");
     const tokens = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const nameMatches = words.filter((word) => name.includes(word) || tokens.some((token) => token.startsWith(word))).length;
-    const fieldMatches = words.filter((word) => discipline.includes(word)).length;
+    const fieldMatches = words.filter((word) => discipline.includes(word) || instructor.includes(word)).length;
     const orderedPrefix = words.every((word) => tokens.some((token) => token.startsWith(word)));
     const score = (name === q ? 100 : 0) + (name.startsWith(q) ? 50 : 0) + (orderedPrefix ? 25 : 0) + nameMatches * 10 + fieldMatches * 2;
     return { course, score };
