@@ -14,7 +14,7 @@ import { NptelCourseResources } from "@/components/nptel-course-resources";
 export const dynamic = "force-dynamic";
 
 type CourseParams = { slug: string };
-type FilterParams = { year?: string; session?: string; score?: string };
+type FilterParams = { score?: string };
 
 export default async function CoursePage({ params, searchParams }: { params: Promise<CourseParams>; searchParams: Promise<FilterParams> }) {
   const [{ slug }, filters] = await Promise.all([params, searchParams]);
@@ -26,11 +26,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     select: { email: true, year: true, session: true, semester: true, purpose: true, assignmentScore: true, examScore: true, overallPercent: true, hasNumericals: true, passed: true, tier: true },
     orderBy: { createdAt: "asc" },
   });
-  const years = [...new Set(sourceRows.map((row) => row.year))].sort((a, b) => b - a);
-  const year = years.includes(Number(filters.year)) ? Number(filters.year) : undefined;
-  const session = filters.session === "JAN_APR" || filters.session === "JUL_OCT" ? filters.session : undefined;
-  const filteredRows = sourceRows.filter((row) => (!year || row.year === year) && (!session || row.session === session));
-  const rows = bestAttempts(filteredRows);
+  const rows = bestAttempts(sourceRows);
   const a = aggregate(rows);
   const parsedScore = filters.score == null || filters.score === "" ? NaN : Number(filters.score);
   const checkedScore = Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 100 ? parsedScore : null;
@@ -56,12 +52,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       <OfficialResults id={course.nptelId} />
     </Suspense>
     <h2 className="mb-4 font-display text-2xl font-bold">NPTELBoard community reports</h2>
-    {a.total < CONFIG.lowSampleThreshold && <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Low sample size: these filters show {a.total} {a.total === 1 ? "unique report" : "unique reports"} so far.</p>}
-    <form className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-3">
-      <label><span className="mb-1 block text-xs font-semibold">Year</span><select name="year" defaultValue={year ?? ""} className="field py-2"><option value="">All years</option>{years.map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label><span className="mb-1 block text-xs font-semibold">Session</span><select name="session" defaultValue={session ?? ""} className="field py-2"><option value="">All sessions</option><option value="JAN_APR">Jan–Apr</option><option value="JUL_OCT">Jul–Oct</option></select></label>
-      <div className="flex items-end gap-2"><button className="primary px-4 py-2">Apply</button><Link href={basePath} className="secondary px-4 py-2">Clear</Link></div>
-    </form>
+    <SampleNotice count={a.total} />
 
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["Unique reports", a.total], ["Passed", a.passed], ["Pass rate", `${a.passRate.toFixed(1)}%`], ["Average overall", `${a.avgOverall.toFixed(1)}%`], ["Score range", `${a.lowest}–${a.highest}%`], ["Average assignment", `${a.avgAssignment.toFixed(1)} / 25`], ["Average exam", `${a.avgExam.toFixed(1)} / 75`]].map(([key, value]) => <div key={String(key)} className="rounded-xl border-2 border-ink bg-white p-4"><p className="text-xs text-neutral-500">{key}</p><p className="mt-1 font-display text-2xl font-bold">{value}</p></div>)}</div>
 
@@ -69,23 +60,37 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
 
     <div className="mt-6 grid gap-5 md:grid-cols-2">
       <AnalyticsCard title="Score distribution" count={a.total}><Chart data={a.hist} xKey="bin" />
-        <p className="mt-4 text-sm text-neutral-600">Share of all {a.total} filtered community reports</p>
+        <p className="mt-4 text-sm text-neutral-600">Share of all {a.total} community reports</p>
         <ScoreBars counts={bandCounts(rows.map(row => row.overallPercent))} total={a.total} />
       </AnalyticsCard>
-      <AnalyticsCard title="Certificate tiers" count={a.total}><Chart data={tierData} xKey="tier" /></AnalyticsCard>
+      <AnalyticsCard title="Certificate tiers" count={a.tiers.reduce((sum, item) => sum + item.count, 0)}><Chart data={tierData} xKey="tier" /></AnalyticsCard>
       <AnalyticsCard title="Semester breakdown" count={a.semesters.reduce((sum, item) => sum + item.count, 0)}><Chart data={a.semesters} xKey="semester" yKey="average" /></AnalyticsCard>
       <AnalyticsCard title="Session comparison" count={a.sessions.reduce((sum, item) => sum + item.count, 0)}><div><p className="text-xs text-neutral-500">Average overall score</p><Chart data={a.sessions} xKey="session" yKey="average" /><p className="mt-2 text-sm">{a.sessions.map((item) => <span key={item.session} className="mr-4">{item.session}: {item.passRate.toFixed(1)}% pass</span>)}</p></div></AnalyticsCard>
       <AnalyticsCard title="Pass rate by year" count={a.years.reduce((sum, item) => sum + item.count, 0)}><Chart data={a.years} xKey="year" yKey="passRate" /></AnalyticsCard>
-      <section className="rounded-xl border-2 border-ink bg-white p-5"><h2 className="font-display text-xl font-bold">Learning or credits?</h2>{a.total < CONFIG.purposeSampleThreshold ? <p className="mt-3 text-sm text-neutral-500">Purpose breakdown appears when there are at least {CONFIG.purposeSampleThreshold} reports.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2">{a.purposes.map((item) => <div key={item.purpose} className="rounded-lg bg-paper p-4"><b>{item.purpose === "LEARNING" ? "Learning" : "Credits"}</b><p>{item.count} reports · {item.average.toFixed(1)}% average · {item.passRate.toFixed(1)}% pass</p></div>)}</div>}</section>
+      <section className="rounded-xl border-2 border-ink bg-white p-5">
+        <h2 className="font-display text-xl font-bold">Learning or credits?</h2>
+        <SampleNotice count={a.purposes.reduce((sum, item) => sum + item.count, 0)} />
+        {a.purposes.some(item => item.count > 0) ? <div className="mt-4 grid gap-4 sm:grid-cols-2">{a.purposes.filter(item => item.count > 0).map((item) => <div key={item.purpose} className="rounded-lg bg-paper p-4"><b>{item.purpose === "LEARNING" ? "Learning" : "Credits"}</b><p>{item.count} reports · {item.average.toFixed(1)}% average · {item.passRate.toFixed(1)}% pass</p></div>)}</div> : <p className="mt-3 text-sm text-neutral-500">No purpose information submitted yet.</p>}
+      </section>
     </div>
 
-    <section className="mt-6 rounded-xl border-2 border-ink bg-white p-5"><h2 className="font-display text-xl font-bold">Where do you stand?</h2><p className="text-sm text-neutral-500">Compare your overall score with the {a.total} unique reports in the selected filters.</p>
-      <form className="mt-3 flex flex-wrap gap-2" action={basePath} method="get"><input type="hidden" name="year" value={year ?? ""} /><input type="hidden" name="session" value={session ?? ""} /><label className="sr-only" htmlFor="score-check">Your overall score percent</label><input id="score-check" name="score" type="number" min="0" max="100" step="0.01" required defaultValue={checkedScore ?? ""} className="field max-w-48" placeholder="Your score %" /><button className="secondary">Check percentile</button></form>
+    <section className="mt-6 rounded-xl border-2 border-ink bg-white p-5"><h2 className="font-display text-xl font-bold">Where do you stand?</h2><p className="text-sm text-neutral-500">Compare your overall score with the {a.total} unique reports.</p>
+      <form className="mt-3 flex flex-wrap gap-2" action={basePath} method="get"><label className="sr-only" htmlFor="score-check">Your overall score percent</label><input id="score-check" name="score" type="number" min="0" max="100" step="0.01" required defaultValue={checkedScore ?? ""} className="field max-w-48" placeholder="Your score %" /><button className="secondary">Check percentile</button></form>
       {filters.score != null && (checkedScore == null ? <p role="status" className="mt-3 text-sm text-red-700">Enter a score from 0 to 100.</p> : percentile == null ? <p role="status" className="mt-3 text-sm">No results are available for this comparison yet.</p> : <p role="status" className="mt-3 rounded-lg bg-lime-100 p-3 text-sm">Your score is higher than {percentile}% of the reported results ({a.total} reports compared). Ties count as half.</p>)}
     </section>
   </main>;
 }
 
 function AnalyticsCard({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  return <section className="rounded-xl border-2 border-ink bg-white p-5"><h2 className="font-display text-xl font-bold">{title}</h2>{count < CONFIG.lowSampleThreshold ? <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-neutral-600">Need at least {CONFIG.lowSampleThreshold} reports to show a stable breakdown. Current: {count}.</p> : children}</section>;
+  return <section className="rounded-xl border-2 border-ink bg-white p-5">
+    <h2 className="font-display text-xl font-bold">{title}</h2>
+    {count > 0 ? <><SampleNotice count={count} />{children}</> : <p className="mt-3 text-sm text-neutral-500">No data for this breakdown yet.</p>}
+  </section>;
+}
+
+function SampleNotice({ count }: { count: number }) {
+  if (count < 1 || count >= CONFIG.lowSampleThreshold) return null;
+  return <p className="my-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+    Based on {count} {count === 1 ? "result" : "results"}. This small sample may not be reliable.
+  </p>;
 }

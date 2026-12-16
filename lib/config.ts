@@ -14,8 +14,7 @@ export const CONFIG = {
   },
   semesterRequired: false,
   analyticsBestAttemptOnly: true,
-  lowSampleThreshold: 10,
-  purposeSampleThreshold: 10,
+  lowSampleThreshold: 7,
   passRateMinEntries: 10,
 } as const;
 
