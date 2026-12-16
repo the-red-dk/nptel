@@ -42,7 +42,6 @@ export default function SubmitPage() {
     body.courseId = courseId;
     body.semester = body.semester || null;
     body.session = body.session || null;
-    body.tier = body.tier || null;
     body.purpose = body.purpose || null;
     body.hasNumericals = body.hasNumericals === "true";
 
@@ -156,9 +155,9 @@ export default function SubmitPage() {
           </fieldset>
 
           <div>
-            <label className={label}>Certificate tier</label>
-            <select name="tier" className={field}>
-              <option value="">No tier / not applicable</option>
+            <label htmlFor="certificate-tier" className={label}>Certificate tier *</label>
+            <select id="certificate-tier" name="tier" required defaultValue="" className={field}>
+              <option value="" disabled>Select certificate tier</option>
               {CONFIG.tiers.map(tier => <option key={tier} value={tier}>{tier[0] + tier.slice(1).toLowerCase()} ({CONFIG.tierRanges[tier]})</option>)}
             </select>
             <p className="mt-2 text-xs text-neutral-500">NPTEL’s topper stamp is rank-based; the percentage is the rank band, not a fixed score tier.</p>

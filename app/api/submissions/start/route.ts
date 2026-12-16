@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
         session: input.session ?? null,
         semester: input.semester ?? null,
         purpose: input.purpose ?? null,
-        tier: input.tier ?? null,
+        tier: input.tier,
         passed: passed(input.assignmentScore, input.examScore),
         attemptNumber: (previous?.attemptNumber ?? 0) + 1,
       },
