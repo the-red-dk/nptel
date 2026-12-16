@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { blockWritesDuringMigration } from "@/lib/migration-mode";
 import { db } from "@/lib/db";
 import { z } from "zod";
 import { approvedCourseCatalog, searchCourses } from "@/lib/course-catalog";
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest) {
   }
 }
 export async function POST(req: NextRequest) {
+  const blocked = blockWritesDuringMigration();
+  if (blocked) return blocked;
   const ip = req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
   if (!(await hit(`course-request:${ip}`, 5, 60 * 60_000))) return NextResponse.json({ error: "Too many course requests. Try again later." }, { status: 429 });
   const parsed = requestSchema.safeParse(await readJson(req, 8 * 1024));

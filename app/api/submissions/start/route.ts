@@ -4,8 +4,11 @@ import { submissionSchema } from "@/lib/schemas";
 import { passed } from "@/lib/config";
 import { hit } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { blockWritesDuringMigration } from "@/lib/migration-mode";
 
 export async function POST(req: NextRequest) {
+  const blocked = blockWritesDuringMigration();
+  if (blocked) return blocked;
   const ip = req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
   if (!(await hit(`ip:${ip}`, 8, 60 * 60_000))) {
     return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });

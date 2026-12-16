@@ -36,7 +36,7 @@ Submissions are saved immediately without email verification and rate-limited by
 
 The workflow in `.github/workflows/ci.yml` checks types, tests, and builds the app on pull requests and pushes to `master`. The manually triggered database initializer is in `.github/workflows/initialize-database.yml`; it applies migrations, seeds sample data, and imports the current official NPTEL course index. The recurring and manually triggered catalog sync is in `.github/workflows/sync-nptel-catalog.yml`. Both database workflows require a `DATABASE_URL` repository secret.
 
-For a shared public site, use Vercel with a managed PostgreSQL database such as Supabase. Run `npm run db:migrate:deploy` against the database, set the production environment variables above, and connect the GitHub repository to Vercel.
+For a shared public site, use Vercel with a managed PostgreSQL database. See [the Neon migration guide](docs/neon-migration.md) for copying an existing Supabase database and switching connections.
 
 ## NPTEL score bands
 

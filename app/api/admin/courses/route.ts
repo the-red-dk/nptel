@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { blockWritesDuringMigration } from "@/lib/migration-mode";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/admin-auth";
 import { invalidateApprovedCourseCatalog } from "@/lib/course-catalog";
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = blockWritesDuringMigration();
+  if (blocked) return blocked;
   if (!isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const courseInput = z.object({ name: z.string().trim().min(2).max(160), discipline: z.string().trim().min(2).max(80), institute: z.string().trim().max(120).optional() });
   const schema = z.object({ action: z.enum(["approve", "approveRequest", "deleteRequest", "deleteSubmission", "deleteCourse", "import"]), id: z.string().max(64).optional(), data: z.array(courseInput).max(5000).optional() });

@@ -1,0 +1,40 @@
+name: Copy database to new PostgreSQL
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type COPY to migrate into the empty target database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nptelboard-production-database
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    if: inputs.confirm == 'COPY'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+      CONFIRM_DATABASE_COPY: "YES"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: node scripts/copy-postgres.mjs --check
+      - name: Apply migrations to the empty target
+        run: npm run db:migrate:deploy
+        env:
+          DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+      - name: Copy and verify application records
+        run: node scripts/copy-postgres.mjs
