@@ -2,19 +2,17 @@
 
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
-import { isCourseBookmarked } from "@/lib/personal-dashboard";
-import { SaveCourseButton, usePersonalCourses } from "@/components/personal-courses";
+import { SaveCourseButton, useBookmarks } from "@/components/course-bookmarks";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 
 export function SavedCourses() {
-  const { courses, ready } = usePersonalCourses();
-  const saved = courses.filter(isCourseBookmarked);
+  const { courses: saved, ready } = useBookmarks();
   return <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 md:px-10">
     <header className="flex flex-wrap items-center justify-between gap-3"><BrandLogo /><SiteSearchButton /></header>
     <section className="py-10">
       <Bookmark size={24} aria-hidden />
       <h1 className="mt-3 font-display text-4xl font-bold">Saved courses</h1>
-      <p className="mt-2 text-neutral-600">Your bookmarks, kept privately in this browser.</p>
+      <p className="mt-2 text-neutral-600">Save courses you’re curious about and come back to explore them later.</p>
     </section>
     {!ready ? <p role="status">Loading saved courses…</p> : !saved.length ? <div className="rounded-xl border-2 border-ink bg-white p-6">
       <p>No saved courses yet. Tap the bookmark on any course to save it.</p>

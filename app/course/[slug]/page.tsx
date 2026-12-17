@@ -11,7 +11,7 @@ import { NptelCoursePreview } from "@/components/nptel-course-preview";
 import { CourseResultSupport } from "@/components/course-result-support";
 import { NptelCourseResources } from "@/components/nptel-course-resources";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
-import { SaveCourseButton } from "@/components/personal-courses";
+import { SaveCourseButton } from "@/components/course-bookmarks";
 
 export const dynamic = "force-dynamic";
 

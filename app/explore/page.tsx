@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { bestAttempts } from "@/lib/analytics";
 import { CONFIG } from "@/lib/config";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
-import { SaveCourseButton } from "@/components/personal-courses";
+import { SaveCourseButton } from "@/components/course-bookmarks";
 
 export const dynamic = "force-dynamic";
 
