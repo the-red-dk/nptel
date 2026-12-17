@@ -3,13 +3,14 @@ import { db } from "@/lib/db";
 import { bestAttempts } from "@/lib/analytics";
 import { CONFIG } from "@/lib/config";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
+import { SaveCourseButton } from "@/components/personal-courses";
 
 export const dynamic = "force-dynamic";
 
-type ExploreParams = { q?: string; discipline?: string; year?: string; sort?: string };
+type ExploreParams = { q?: string; discipline?: string; year?: string; sort?: string; page?: string };
 
 export default async function Explore({ searchParams }: { searchParams: Promise<ExploreParams> }) {
-  const { q = "", discipline = "", year = "", sort = "popular" } = await searchParams;
+  const { q = "", discipline = "", year = "", sort = "popular", page = "1" } = await searchParams;
   const courses = await db.course.findMany({
     where: { status: "APPROVED" },
     select: {
@@ -38,6 +39,14 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
   const highPass = [...filtered].filter((course) => course.count >= CONFIG.passRateMinEntries)
     .sort((a, b) => b.passRate - a.passRate || b.count - a.count || a.name.localeCompare(b.name));
   const shown = sort === "pass" ? highPass : ranked;
+  const pageSize = 48;
+  const pageCount = Math.max(1, Math.ceil(shown.length / pageSize));
+  const currentPage = Math.min(pageCount, Math.max(1, Number.parseInt(page, 10) || 1));
+  const visible = shown.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  function pageLink(number: number) {
+    const params = new URLSearchParams({ q, discipline, year, sort, page: String(number) });
+    return `/explore?${params.toString()}`;
+  }
 
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 md:px-10">
     <header className="flex flex-wrap items-center justify-between gap-3"><BrandLogo /><div className="flex items-center gap-3"><Link href="/submit" className="primary px-4 py-2">Add result +</Link><SiteSearchButton /></div></header>
@@ -57,7 +66,16 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
     </div>}
 
     <h2 className="mb-4 font-display text-2xl font-bold">{sort === "pass" ? "Highest pass rates" : "Courses"} <span className="text-base font-normal text-neutral-500">({shown.length})</span></h2>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shown.map((course) => <Link key={course.id} href={`/course/${course.slug}`} className="rounded-xl border-2 border-ink bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-card"><span className="font-mono text-xs text-neutral-500">{course.discipline}</span><h3 className="mt-2 font-display text-xl font-bold">{course.name}</h3><p className="mt-3 text-sm">{course.count} unique results · {course.count ? `${course.passRate.toFixed(0)}% pass` : "No results yet"}</p></Link>)}</div>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visible.map((course) => <article key={course.id} className="rounded-xl border-2 border-ink bg-white p-5">
+      <div className="flex items-start justify-between gap-2"><span className="font-mono text-xs text-neutral-500">{course.discipline}</span><SaveCourseButton course={{ slug: course.slug, name: course.name, discipline: course.discipline }} iconOnly /></div>
+      <Link href={`/course/${course.slug}`} className="mt-2 block font-display text-xl font-bold hover:underline">{course.name}</Link>
+      <p className="mt-3 text-sm">{course.count} unique results · {course.count ? `${course.passRate.toFixed(0)}% pass` : "No results yet"}</p>
+    </article>)}</div>
+    {pageCount > 1 && <nav aria-label="Course pages" className="mt-6 flex items-center justify-between gap-3">
+      {currentPage > 1 ? <Link className="secondary px-4 py-2" href={pageLink(currentPage - 1)}>← Previous</Link> : <span />}
+      <span className="text-sm">Page {currentPage} of {pageCount}</span>
+      {currentPage < pageCount ? <Link className="secondary px-4 py-2" href={pageLink(currentPage + 1)}>Next →</Link> : <span />}
+    </nav>}
     {!shown.length && <p className="rounded-xl bg-white p-6">No courses found. Try changing the filters.</p>}
   </main>;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readDashboard, savePersonalCourse, writeDashboard } from "@/lib/personal-dashboard";
+import { isCourseBookmarked, readDashboard, savePersonalCourse, toggleCourseBookmark, writeDashboard } from "@/lib/personal-dashboard";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,8 +20,30 @@ describe("personal dashboard", () => {
     expect(savePersonalCourse(course)).toBe(true);
     savePersonalCourse(course, result);
     savePersonalCourse(course, result);
-    expect(readDashboard()).toEqual([{ ...course, status: "Completed", results: [result] }]);
+    expect(readDashboard()).toEqual([{ ...course, bookmarked: true, status: "Completed", results: [result] }]);
     writeDashboard((items) => items.filter((item) => item.slug !== course.slug));
+    expect(readDashboard()).toEqual([]);
+  });
+
+  it("toggles bookmarks without deleting private results", () => {
+    browserStorage();
+    const course = { slug: "python", name: "Python" };
+    const result = { id: "result-1", year: 2025, score: 82 };
+    savePersonalCourse(course, result);
+    toggleCourseBookmark(course);
+    expect(isCourseBookmarked(readDashboard()[0])).toBe(false);
+    expect(readDashboard()[0].results).toEqual([result]);
+    toggleCourseBookmark(course);
+    expect(isCourseBookmarked(readDashboard()[0])).toBe(true);
+    expect(readDashboard()[0].results).toEqual([result]);
+  });
+
+  it("removes a plain bookmark with one more click", () => {
+    browserStorage();
+    const course = { slug: "python", name: "Python" };
+    toggleCourseBookmark(course);
+    expect(isCourseBookmarked(readDashboard()[0])).toBe(true);
+    toggleCourseBookmark(course);
     expect(readDashboard()).toEqual([]);
   });
 

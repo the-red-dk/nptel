@@ -8,6 +8,7 @@ export type PersonalCourse = {
   name: string;
   discipline?: string;
   status: CourseStatus;
+  bookmarked?: boolean;
   results: { id: string; year: number; score: number }[];
 };
 
@@ -40,8 +41,32 @@ export function savePersonalCourse(
     const results = previous?.results ?? [];
     const updated: PersonalCourse = {
       ...previous, ...course,
+      bookmarked: true,
       status: result ? "Completed" : previous?.status ?? "Planned",
       results: result && !results.some((item) => item.id === result.id) ? [...results, result] : results,
+    };
+    return [...courses.filter((item) => item.slug !== course.slug), updated];
+  });
+}
+
+export function isCourseBookmarked(course: PersonalCourse) {
+  // Courses saved before bookmarks were introduced remain saved.
+  return course.bookmarked !== false;
+}
+
+export function toggleCourseBookmark(course: { slug: string; name: string; discipline?: string }) {
+  return writeDashboard((courses) => {
+    const existing = courses.find((item) => item.slug === course.slug);
+    if (existing && isCourseBookmarked(existing)) {
+      // Removing a bookmark must preserve any private results and progress.
+      if (existing.results.length || existing.status !== "Planned") {
+        return courses.map((item) => item.slug === course.slug ? { ...item, bookmarked: false } : item);
+      }
+      return courses.filter((item) => item.slug !== course.slug);
+    }
+    const updated: PersonalCourse = {
+      ...existing, ...course, bookmarked: true,
+      status: existing?.status ?? "Planned", results: existing?.results ?? [],
     };
     return [...courses.filter((item) => item.slug !== course.slug), updated];
   });

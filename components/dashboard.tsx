@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { CourseCombobox } from "@/components/course-combobox";
 import { usePersonalCourses } from "@/components/personal-courses";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
-import { courseStatuses, savePersonalCourse, writeDashboard, type CourseStatus, type PersonalCourse } from "@/lib/personal-dashboard";
+import { courseStatuses, isCourseBookmarked, savePersonalCourse, writeDashboard, type CourseStatus, type PersonalCourse } from "@/lib/personal-dashboard";
 
 export function Dashboard() {
   const { courses, ready } = usePersonalCourses();
@@ -45,7 +45,7 @@ export function Dashboard() {
       </p>
     </section>
     <div className="grid grid-cols-3 gap-3">
-      {([["Saved courses", courses.length], ["Results logged", resultCount], ["Average score", average === "—" ? average : `${average}%`]] as const).map(([label, value]) =>
+      {([["Saved courses", courses.filter(isCourseBookmarked).length], ["Results logged", resultCount], ["Average score", average === "—" ? average : `${average}%`]] as const).map(([label, value]) =>
         <div key={label} className="rounded-xl border-2 border-ink bg-white p-4">
           <p className="text-xs text-neutral-500">{label}</p><p className="mt-1 font-display text-2xl font-bold">{value}</p>
         </div>)}
