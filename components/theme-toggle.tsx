@@ -7,19 +7,16 @@ import { THEME_KEY } from "@/lib/theme";
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
       let preference: string | null = null;
       try { preference = localStorage.getItem(THEME_KEY); } catch {}
-      const next = preference === "dark" || (!preference && media.matches);
+      const next = preference === "dark";
       document.documentElement.classList.toggle("dark", next);
       setDark(next);
     };
     sync();
-    media.addEventListener("change", sync);
     window.addEventListener("storage", sync);
     return () => {
-      media.removeEventListener("change", sync);
       window.removeEventListener("storage", sync);
     };
   }, []);
