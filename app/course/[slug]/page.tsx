@@ -11,6 +11,7 @@ import { NptelCoursePreview } from "@/components/nptel-course-preview";
 import { CourseResultSupport } from "@/components/course-result-support";
 import { NptelCourseResources } from "@/components/nptel-course-resources";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
+import { SaveCourseButton } from "@/components/personal-courses";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     <header className="flex items-center justify-between gap-3"><BrandLogo /><SiteSearchButton /></header>
     <section className="py-10"><p className="font-mono text-xs uppercase tracking-widest">{course.discipline}{course.institute ? ` · ${course.institute}` : ""}</p><h1 className="mt-3 font-display text-4xl font-bold md:text-6xl">{course.name}</h1>
       {course.instructor && <p className="mt-3 text-lg text-neutral-700">Instructor · {course.instructor}</p>}
+      <div className="mt-4"><SaveCourseButton course={{ slug: course.slug, name: course.name, discipline: course.discipline }} /></div>
     </section>
 
     <div className="mb-6 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">

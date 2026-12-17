@@ -3,8 +3,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
+import { LayoutDashboard, Search, X } from "lucide-react";
 import { CourseCombobox } from "@/components/course-combobox";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const SearchContext = createContext<(() => void) | null>(null);
 
@@ -76,12 +77,20 @@ export function SiteSearchProvider({ children }: { children: ReactNode }) {
 
 export function SiteSearchButton() {
   const open = useContext(SearchContext);
-  return <button type="button" onClick={() => open?.()} aria-label="Search courses" aria-keyshortcuts="Control+K Meta+K"
+  return <div className="flex shrink-0 items-center gap-2">
+    <Link href="/dashboard" aria-label="Personal dashboard" title="Personal dashboard"
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-neutral-300 bg-white px-2.5">
+      <LayoutDashboard size={17} aria-hidden />
+      <span className="hidden text-sm font-semibold md:inline">Dashboard</span>
+    </Link>
+    <ThemeToggle />
+    <button type="button" onClick={() => open?.()} aria-label="Search courses" aria-keyshortcuts="Control+K Meta+K"
     className="inline-flex shrink-0 items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold hover:border-ink">
     <Search size={16} aria-hidden="true" />
     <span>Search</span>
     <kbd className="hidden rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-neutral-600 sm:inline">Ctrl K</kbd>
-  </button>;
+    </button>
+  </div>;
 }
 
 export function BrandLogo() {

@@ -6,6 +6,7 @@ import { CourseCombobox } from "@/components/course-combobox";
 import { BrandLogo, SiteSearchButton } from "@/components/site-search";
 import { CONFIG } from "@/lib/config";
 import { submissionSchema } from "@/lib/schemas";
+import { savePersonalCourse } from "@/lib/personal-dashboard";
 
 type SelectedCourse = { id: string; name: string; slug: string; discipline: string };
 
@@ -17,6 +18,7 @@ export default function SubmitPage() {
   const [courseName, setCourseName] = useState("");
   const [notice, setNotice] = useState("");
   const [submittedCourse, setSubmittedCourse] = useState<{ slug: string; name: string } | null>(null);
+  const [dashboardSaved, setDashboardSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [initialCourse, setInitialCourse] = useState<SelectedCourse | null>(null);
 
@@ -37,6 +39,7 @@ export default function SubmitPage() {
     e.preventDefault();
     setNotice("");
     setSubmittedCourse(null);
+    setDashboardSaved(false);
     setBusy(true);
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -66,6 +69,9 @@ export default function SubmitPage() {
         throw new Error(message);
       }
 
+      setDashboardSaved(savePersonalCourse(result.course, {
+        id: result.id, year: parsed.data.year, score: parsed.data.overallPercent,
+      }));
       form.reset();
       setInitialCourse(null);
       setCourseId("");
@@ -186,6 +192,7 @@ export default function SubmitPage() {
         {submittedCourse && <section role="status" className="mt-4 rounded-xl border-2 border-ink bg-lime-100 p-5">
           <h2 className="font-display text-xl font-bold">Result submitted!</h2>
           <p className="mt-1 text-sm">Thank you for contributing to {submittedCourse.name}.</p>
+          <p className="mt-2 text-sm">{dashboardSaved ? <>A copy was saved to your <Link href="/dashboard" className="underline">personal dashboard</Link> in this browser.</> : "Your result was submitted. Browser storage was unavailable for the dashboard copy."}</p>
           <Link href={`/course/${encodeURIComponent(submittedCourse.slug)}`} className="primary mt-4 inline-block">View course statistics ↗</Link>
         </section>}
       </section>
