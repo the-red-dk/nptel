@@ -8,7 +8,7 @@ export async function NptelCourseResources({ id }: { id: string | null }) {
   const notes = resources?.notes[0];
   const books = [...(resources?.books ?? [])].sort((a, b) => Number(b.label === "English") - Number(a.label === "English"));
   return <aside className="flex h-full flex-col overflow-hidden rounded-xl border-2 border-ink bg-white shadow-card" aria-label="NPTEL course materials">
-    <div className="flex min-h-40 flex-col justify-center gap-2 bg-[#d8e5e8] px-5 py-4">
+    <div className="theme-resource-panel flex min-h-40 flex-col justify-center gap-2 bg-[#d8e5e8] px-5 py-4">
       <p className="font-mono text-xs uppercase tracking-widest text-neutral-600">Official NPTEL resources</p>
       <h2 className="font-display text-2xl font-bold leading-tight">Course materials</h2>
       <p className="text-sm text-neutral-700">Access lecture notes and books published by NPTEL.</p>
