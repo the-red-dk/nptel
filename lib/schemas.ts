@@ -7,5 +7,8 @@ export const submissionSchema = z.object({
   email: z.string().trim().email().max(254), assignmentScore: z.coerce.number().min(0).max(CONFIG.assignmentMax),
   examScore: z.coerce.number().min(0).max(CONFIG.examMax), overallPercent: z.coerce.number().min(0).max(CONFIG.overallMax),
   hasNumericals: z.preprocess(value => value === "true" ? true : value === "false" ? false : value, z.boolean()), tier: z.enum(CONFIG.tiers), website: z.string().max(0).optional(),
-}).refine(v => !CONFIG.semesterRequired || v.semester != null, { path: ["semester"], message: "Choose your semester" });
+}).refine(v => !CONFIG.semesterRequired || v.semester != null, { path: ["semester"], message: "Choose your semester" })
+  .refine(v => Math.abs(v.assignmentScore + v.examScore - v.overallPercent) <= 0.500001, {
+    path: ["overallPercent"], message: "Overall score should match assignment plus exam scores, allowing for rounding.",
+  });
 export type SubmissionInput = z.infer<typeof submissionSchema>;

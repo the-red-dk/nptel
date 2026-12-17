@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 type Course = { id: string; name: string; discipline: string; slug: string; instructor?: string | null };
 
@@ -16,6 +16,7 @@ export function CourseCombobox({
   initialCourse?: Course | null;
 }) {
   const id = useId();
+  const onChangeRef = useRef(onChange);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Course[]>([]);
   const [open, setOpen] = useState(false);
@@ -27,11 +28,13 @@ export function CourseCombobox({
   const [discipline, setDiscipline] = useState("");
   const [requestMessage, setRequestMessage] = useState("");
 
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+
   useEffect(() => {
     if (!initialCourse) return;
     setSelected(initialCourse);
-    onChange(initialCourse.id, initialCourse.name, initialCourse.slug);
-  }, [initialCourse, onChange]);
+    onChangeRef.current(initialCourse.id, initialCourse.name, initialCourse.slug);
+  }, [initialCourse]);
 
   useEffect(() => {
     if (!value && selected) setSelected(null);

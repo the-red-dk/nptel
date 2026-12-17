@@ -22,7 +22,10 @@ export async function approvedCourseCatalog() {
 }
 
 export function primeApprovedCourseCatalog(courses: CatalogCourse[]) {
-  state.value = courses;
+  // Callers may have loaded related submissions. Keep only public search fields.
+  state.value = courses.map(({ id, name, slug, discipline, instructor }) => ({
+    id, name, slug, discipline, instructor,
+  }));
   state.expiresAt = Date.now() + 60_000;
 }
 
